@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniStream Anime Streaming</title>
+    <link rel="icon" type="image/png" href="assets/anistream-icon.png">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#0b0f19', 800: '#161b26', 700: '#1f2937' },
+                        primary: { 500: '#6366f1', 600: '#4f46e5', glow: 'rgba(99, 102, 241, 0.5)' },
+                        accent: { 500: '#3b82f6' }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <div id="initialLoadingScreen" class="app-loading-screen" role="status" aria-live="polite">
+        <div class="app-loading-skeleton">
+            <span class="sr-only">Memuat AniStream...</span>
+            <div class="skeleton-block app-skeleton-header" aria-hidden="true"></div>
+            <div class="skeleton-block app-skeleton-hero" aria-hidden="true"></div>
+            <div class="app-skeleton-copy" aria-hidden="true">
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+            </div>
+            <div class="app-skeleton-grid" aria-hidden="true">
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Container (Diisi oleh JavaScript) -->
+    <div id="app" class="flex-grow flex flex-col"></div>
+
+    <!-- Auth Modal (Static HTML, di-toggle oleh JS) -->
+    <div id="authModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/80 backdrop-blur-sm">
+        <div class="glass-modal p-8 rounded-2xl w-full max-w-md relative">
+            <button onclick="toggleAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <h2 id="authTitle" class="text-2xl font-bold mb-6 text-center bg-gradient-to-r from-primary-500 to-accent-500 bg-clip-text text-transparent">Masuk ke AniStream</h2>
+            <div id="localLoginPanel">
+                <form onsubmit="handleLocalLogin(event)" class="space-y-4">
+                    <label class="block text-sm font-medium text-gray-400">Nama pengguna
+                        <input name="username" type="text" required minlength="2" maxlength="32" autocomplete="nickname" class="mt-1 w-full bg-dark-900 border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-primary-500" placeholder="Nama yang ditampilkan">
+                    </label>
+                    <button type="submit" class="w-full bg-primary-600 hover:bg-primary-500 text-white font-semibold py-2.5 rounded-lg transition-all shadow-lg shadow-primary-500/20">Masuk di perangkat ini</button>
+                </form>
+                <p class="mt-4 rounded-lg bg-dark-900/50 p-3 text-center text-xs text-gray-500">Akun dan data hanya tersimpan di browser ini, bukan dibagikan ke pengguna lain.</p>
+            </div>
+            <div id="adminLoginPanel" class="hidden">
+                <form id="adminAuthForm" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                    <label class="block text-sm font-medium text-gray-400">Nama admin lokal
+                        <input name="username" type="text" required minlength="2" maxlength="32" autocomplete="nickname" class="mt-1 w-full bg-dark-900 border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-primary-500" placeholder="Nama yang ditampilkan">
+                    </label>
+                    <label class="block text-sm font-medium text-gray-400">Password admin
+                        <input name="password" type="password" required minlength="10" maxlength="128" autocomplete="current-password" class="mt-1 w-full bg-dark-900 border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-primary-500" placeholder="Password admin">
+                    </label>
+                    <label id="adminPasswordConfirmField" class="hidden block text-sm font-medium text-gray-400">Ulangi password admin
+                        <input name="passwordConfirm" type="password" minlength="10" maxlength="128" autocomplete="new-password" class="mt-1 w-full bg-dark-900 border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-primary-500" placeholder="Ulangi password admin">
+                    </label>
+                    <p id="adminPasswordHelp" class="text-xs text-gray-500"></p>
+                    <button type="submit" class="w-full bg-primary-600 hover:bg-primary-500 text-white font-semibold py-2.5 rounded-lg transition-all shadow-lg shadow-primary-500/20">Masuk Admin</button>
+                    <p class="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-200">Password ini hanya membatasi akses di browser/perangkat ini. Aplikasi browser-only tidak dapat memberikan autentikasi admin yang aman.</p>
+                </form>
+            </div>
+            <button id="adminModeToggle" type="button" onclick="toggleAdminMode()" class="mt-4 w-full text-center text-sm text-gray-400 hover:text-primary-300">Mode Admin Lokal</button>
+        </div>
+    </div>
+
+    <!-- Main Application Logic -->
+    <script src="apps.js"></script>
+</body>
+</html>
